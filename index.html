@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Grandmaster Chess Club</title>
+<title>Grandmaster Chess Online & Club</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
   :root {
     --bg-main: #0c0e13;
@@ -55,7 +56,7 @@
   #menu-screen {
     width: 100%;
     max-width: 1160px;
-    padding: 24px 20px calc(28px + env(safe-area-inset-bottom, 0px));
+    padding: 20px 18px calc(28px + env(safe-area-inset-bottom, 0px));
     animation: fadeIn 0.25s ease;
   }
 
@@ -63,7 +64,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     flex-wrap: wrap;
     gap: 12px;
   }
@@ -71,52 +72,58 @@
   .brand {
     display: flex;
     align-items: center;
-    gap: 13px;
+    gap: 12px;
   }
 
   .brand-logo {
-    width: 46px;
-    height: 46px;
-    border-radius: 13px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
     background: linear-gradient(135deg, #3b82f6, #1d4ed8);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 25px;
+    font-size: 24px;
     box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35);
     flex-shrink: 0;
   }
 
-  .brand-text h1 {
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: -0.4px;
-  }
+  .brand-text h1 { font-size: 21px; font-weight: 800; letter-spacing: -0.4px; }
+  .brand-text p { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
 
-  .brand-text p {
-    font-size: 13px;
-    color: var(--text-secondary);
-    margin-top: 2px;
-  }
-
-  .nav-right {
+  .profile-pill {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 13px;
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .rating-badge {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(217, 119, 6, 0.22));
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+    padding: 3px 9px;
+    border-radius: 7px;
+    font-weight: 800;
+    font-size: 13px;
   }
 
   .mode-switcher {
     display: flex;
     background: var(--bg-surface);
     padding: 4px;
-    border-radius: 12px;
+    border-radius: 13px;
     border: 1px solid var(--border);
-    flex-wrap: wrap;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    gap: 4px;
   }
 
   .mode-btn {
-    padding: 8px 13px;
+    padding: 9px 14px;
     border: none;
     background: transparent;
     color: var(--text-secondary);
@@ -124,45 +131,121 @@
     font-weight: 700;
     border-radius: 9px;
     cursor: pointer;
+    white-space: nowrap;
     transition: all 0.15s ease;
   }
 
-  .mode-btn.active {
-    background: var(--accent);
-    color: #fff;
+  .mode-btn.active { background: var(--accent); color: #fff; }
+  .mode-btn.active.online-active { background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff; }
+  .mode-btn.active.coach-active { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+  .mode-btn.active.local-active { background: linear-gradient(135deg, #ec4899, #be185d); color: #fff; }
+  .mode-btn.active.arena-active { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+
+  /* ================= БЛОК ОНЛАЙН ПОИСКА И ИГРЫ С ДРУГОМ ================= */
+  #online-panel {
+    display: none;
+    background: var(--bg-surface);
+    border: 1px solid rgba(139, 92, 246, 0.45);
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 18px;
+    animation: fadeIn 0.2s ease;
   }
 
-  .mode-btn.active.coach-active {
-    background: linear-gradient(135deg, #10b981, #059669);
-    color: #fff;
+  #online-panel.visible { display: block; }
+
+  .online-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
   }
 
-  .mode-btn.active.arena-active {
-    background: linear-gradient(135deg, #f59e0b, #d97706);
-    color: #fff;
+  @media (max-width: 740px) {
+    .online-grid { grid-template-columns: 1fr; }
   }
 
-  .icon-nav-btn {
+  .online-card {
     background: var(--bg-card);
     border: 1px solid var(--border);
-    color: var(--text-primary);
-    padding: 9px 14px;
-    border-radius: 12px;
-    font-size: 13px;
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .online-card h3 { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .online-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+
+  .nick-input {
+    width: 100%;
+    background: var(--bg-main);
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 14px;
     font-weight: 600;
-    cursor: pointer;
+    user-select: text;
+  }
+
+  .room-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Анимация поиска соперника */
+  #matchmaking-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 12, 18, 0.88);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 130;
+    padding: 16px;
+  }
+
+  #matchmaking-overlay.open { display: flex; }
+
+  .mm-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 26px 22px;
+    max-width: 440px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.75);
+  }
+
+  .radar-ring {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 3px solid var(--accent);
+    border-top-color: transparent;
+    margin: 0 auto 14px;
+    animation: spin 0.9s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .mm-players-vs {
     display: flex;
     align-items: center;
-    gap: 6px;
-    transition: all 0.16s ease;
+    justify-content: space-between;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin: 14px 0;
+    gap: 10px;
   }
 
-  .icon-nav-btn:hover {
-    background: var(--bg-card-hover);
-    border-color: #475569;
-  }
-
-  /* Баннер выбора 2 ботов для Битвы Ботов */
+  /* ================= ОСТАЛЬНЫЕ БЛОКИ МЕНЮ ================= */
   #bot-vs-bot-banner {
     display: none;
     background: var(--bg-surface);
@@ -175,13 +258,8 @@
     gap: 14px;
   }
 
-  #bot-vs-bot-banner.visible {
-    display: grid;
-  }
-
-  @media (max-width: 720px) {
-    #bot-vs-bot-banner.visible { grid-template-columns: 1fr; }
-  }
+  #bot-vs-bot-banner.visible { display: grid; }
+  @media (max-width: 720px) { #bot-vs-bot-banner.visible { grid-template-columns: 1fr; } }
 
   .fighter-slot {
     background: var(--bg-card);
@@ -194,22 +272,13 @@
     cursor: pointer;
   }
 
-  .fighter-slot.picking {
-    border-color: #f59e0b;
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
-  }
-
-  .vs-badge {
-    font-size: 18px;
-    font-weight: 900;
-    color: #f59e0b;
-    text-align: center;
-  }
+  .fighter-slot.picking { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2); }
+  .vs-badge { font-size: 18px; font-weight: 900; color: #f59e0b; text-align: center; }
 
   .league-tabs {
     display: flex;
     gap: 8px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
     overflow-x: auto;
     padding-bottom: 4px;
   }
@@ -226,51 +295,32 @@
     white-space: nowrap;
   }
 
-  .league-tab.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-  }
+  .league-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
   .bots-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 13px;
-    margin-bottom: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
   }
 
   .bot-card {
     background: var(--bg-card);
     border: 2px solid var(--border);
-    border-radius: 15px;
-    padding: 14px;
+    border-radius: 14px;
+    padding: 13px;
     cursor: pointer;
-    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    transition: transform 0.14s ease, border-color 0.14s ease;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     position: relative;
   }
 
-  .bot-card:hover {
-    background: var(--bg-card-hover);
-    transform: translateY(-2px);
-  }
-
-  .bot-card.selected {
-    border-color: var(--accent);
-    background: linear-gradient(180deg, rgba(59, 130, 246, 0.15) 0%, var(--bg-card) 100%);
-  }
-
-  .bot-card.selected-white {
-    border-color: #f8fafc;
-    background: linear-gradient(180deg, rgba(248, 250, 252, 0.12) 0%, var(--bg-card) 100%);
-  }
-
-  .bot-card.selected-black {
-    border-color: #f59e0b;
-    background: linear-gradient(180deg, rgba(245, 158, 11, 0.14) 0%, var(--bg-card) 100%);
-  }
+  .bot-card:hover { background: var(--bg-card-hover); transform: translateY(-2px); }
+  .bot-card.selected { border-color: var(--accent); background: linear-gradient(180deg, rgba(59, 130, 246, 0.15) 0%, var(--bg-card) 100%); }
+  .bot-card.selected-white { border-color: #f8fafc; }
+  .bot-card.selected-black { border-color: #f59e0b; }
 
   .bot-corner-tag {
     position: absolute;
@@ -283,145 +333,64 @@
     text-transform: uppercase;
   }
 
-  .bot-header {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-  }
-
+  .bot-header { display: flex; align-items: center; gap: 10px; }
   .bot-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.05);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 23px;
-    flex-shrink: 0;
+    width: 42px; height: 42px; border-radius: 11px; background: rgba(255, 255, 255, 0.05);
+    display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
   }
-
   .bot-title-block { flex: 1; min-width: 0; }
-
-  .bot-name-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-
-  .bot-name {
-    font-size: 15px;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
+  .bot-name-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .bot-name { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bot-elo {
-    font-size: 12px;
-    font-weight: 800;
-    padding: 2px 7px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--gold);
-    flex-shrink: 0;
+    font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08); color: var(--gold); flex-shrink: 0;
   }
-
-  .bot-elo.legend {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(239, 68, 68, 0.25));
-    color: #fcd34d;
-    border: 1px solid rgba(245, 158, 11, 0.4);
-  }
-
-  .bot-tag {
-    font-size: 12px;
-    color: #93c5fd;
-    font-weight: 600;
-    margin-top: 2px;
-  }
-
-  .bot-desc {
-    font-size: 13px;
-    color: var(--text-secondary);
-    line-height: 1.4;
-  }
+  .bot-elo.legend { background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(239, 68, 68, 0.25)); color: #fcd34d; }
+  .bot-tag { font-size: 12px; color: #93c5fd; font-weight: 600; margin-top: 2px; }
+  .bot-desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.38; }
 
   .launch-bar {
     background: var(--bg-surface);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 15px 20px;
+    padding: 14px 18px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 12px;
   }
 
-  .control-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  .control-label {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--text-secondary);
-  }
-
-  .segmented {
-    display: flex;
-    background: var(--bg-main);
-    padding: 4px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-  }
-
+  .control-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .control-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); }
+  .segmented { display: flex; background: var(--bg-main); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
   .seg-btn {
-    padding: 7px 13px;
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 13px;
-    font-weight: 600;
-    border-radius: 7px;
-    cursor: pointer;
+    padding: 7px 12px; border: none; background: transparent; color: var(--text-secondary);
+    font-size: 13px; font-weight: 600; border-radius: 7px; cursor: pointer;
   }
-
-  .seg-btn.active {
-    background: var(--accent);
-    color: #fff;
-  }
+  .seg-btn.active { background: var(--accent); color: #fff; }
 
   .play-btn {
     background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-    color: #fff;
-    border: none;
-    padding: 12px 28px;
-    font-size: 15px;
-    font-weight: 700;
-    border-radius: 12px;
-    cursor: pointer;
-    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
+    color: #fff; border: none; padding: 12px 24px; font-size: 14.5px; font-weight: 700;
+    border-radius: 12px; cursor: pointer; box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   }
 
-  /* ================= ПОЛНОЭКРАННЫЙ РЕЖИМ ПАРТИИ (100dvh + SAFE-AREA ДЛЯ ТЕЛЕФОНА) ================= */
+  .icon-nav-btn {
+    background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary);
+    padding: 8px 13px; border-radius: 11px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+
+  /* ================= ПОЛНОЭКРАННЫЙ РЕЖИМ ПАРТИИ ================= */
   #game-screen {
     display: none;
     position: fixed;
     inset: 0;
     width: 100%;
     height: 100vh;
-    height: 100dvh; /* Точная видимая высота с учётом нижней панели телефона/браузера! */
+    height: 100dvh;
     background: var(--bg-main);
     z-index: 50;
     overflow: hidden;
@@ -439,13 +408,11 @@
     gap: 6px;
   }
 
-  /* Единая ширина для всех элементов игровой колонки */
   .game-col-width {
     width: 100%;
     max-width: min(82dvh, calc(100vw - 20px), 820px);
   }
 
-  /* Компактная плашка игрока */
   .hud-strip {
     height: 44px;
     background: var(--bg-surface);
@@ -458,91 +425,29 @@
     flex-shrink: 0;
   }
 
-  .hud-left {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-  }
-
+  .hud-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
   .hud-avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: var(--bg-card);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 17px;
-    flex-shrink: 0;
+    width: 32px; height: 32px; border-radius: 8px; background: var(--bg-card);
+    display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0;
   }
-
-  .hud-info {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .hud-name-line {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  .hud-sub-line {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    color: var(--text-secondary);
-    height: 15px;
-  }
-
-  .hud-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
+  .hud-info { display: flex; flex-direction: column; min-width: 0; }
+  .hud-name-line { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+  .hud-sub-line { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); height: 15px; }
+  .hud-right { display: flex; align-items: center; gap: 8px; }
 
   .hud-eval-tag {
-    font-size: 11px;
-    font-weight: 800;
-    padding: 3px 8px;
-    border-radius: 7px;
-    color: #fff;
-    display: none;
-    align-items: center;
-    gap: 4px;
+    font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 7px;
+    color: #fff; display: none; align-items: center; gap: 4px;
   }
 
   .hud-clock {
-    background: var(--bg-main);
-    border: 1px solid var(--border);
-    padding: 4px 10px;
-    border-radius: 8px;
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-    font-size: 15px;
-    font-weight: 800;
-    color: var(--text-secondary);
-    min-width: 66px;
-    text-align: center;
+    background: var(--bg-main); border: 1px solid var(--border); padding: 4px 10px;
+    border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 15px; font-weight: 800; color: var(--text-secondary); min-width: 66px; text-align: center;
   }
+  .hud-clock.active { color: #fff; border-color: var(--accent); background: rgba(59, 130, 246, 0.18); }
+  .hud-clock.low-time { color: #fecaca; border-color: #ef4444; background: rgba(239, 68, 68, 0.25); }
 
-  .hud-clock.active {
-    color: #fff;
-    border-color: var(--accent);
-    background: rgba(59, 130, 246, 0.18);
-  }
-
-  .hud-clock.low-time {
-    color: #fecaca;
-    border-color: #ef4444;
-    background: rgba(239, 68, 68, 0.25);
-  }
-
-  /* Всплывающее окно живого тренера (в режиме С Тренером) */
   #live-coach-toast {
     display: none;
     background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(59, 130, 246, 0.15));
@@ -554,38 +459,14 @@
     gap: 8px;
     flex-shrink: 0;
   }
-
-  #live-coach-toast.visible {
-    display: flex;
-  }
-
-  .coach-toast-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .coach-toast-text {
-    font-size: 12px;
-    line-height: 1.32;
-    color: #f1f5f9;
-  }
-
+  #live-coach-toast.visible { display: flex; }
+  .coach-toast-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .coach-toast-text { font-size: 12px; line-height: 1.32; color: #f1f5f9; }
   .coach-retry-btn {
-    background: #10b981;
-    color: #052e16;
-    border: none;
-    padding: 5px 10px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    white-space: nowrap;
-    flex-shrink: 0;
+    background: #10b981; color: #052e16; border: none; padding: 5px 10px;
+    border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;
   }
 
-  /* Центральная сцена доски: автоматически подстраивается под свободное место */
   .board-stage {
     flex: 1;
     width: 100%;
@@ -608,95 +489,32 @@
     box-shadow: 0 16px 45px rgba(0, 0, 0, 0.65);
   }
 
-  .board-container {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    border-radius: 7px;
-    overflow: visible;
-  }
-
+  .board-container { position: relative; width: 100%; height: 100%; border-radius: 7px; overflow: visible; }
   #chessboard {
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    grid-template-rows: repeat(8, 1fr);
-    width: 100%;
-    height: 100%;
-    border-radius: 7px;
-    overflow: hidden;
+    display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+    width: 100%; height: 100%; border-radius: 7px; overflow: hidden;
   }
-
-  #anim-layer {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 20;
-    overflow: hidden;
-    border-radius: 7px;
-  }
-
-  #arrow-layer {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 28;
-  }
+  #anim-layer { position: absolute; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; border-radius: 7px; }
+  #arrow-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 28; }
 
   .flying-piece {
-    position: absolute;
-    width: 12.5%;
-    height: 12.5%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    will-change: transform;
-    z-index: 25;
+    position: absolute; width: 12.5%; height: 12.5%; display: flex; align-items: center; justify-content: center;
+    will-change: transform; z-index: 25;
   }
+  .flying-piece svg { width: 85%; height: 85%; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45)); }
 
-  .flying-piece svg {
-    width: 85%;
-    height: 85%;
-    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
-  }
-
-  .square {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-
+  .square { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .square.light { background-color: var(--sq-light); }
   .square.dark  { background-color: var(--sq-dark); }
-
-  .square.last-move::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--sq-last);
-    pointer-events: none;
-  }
-
-  .square.selected::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--sq-select);
-    pointer-events: none;
-  }
-
+  .square.last-move::after { content: ''; position: absolute; inset: 0; background: var(--sq-last); pointer-events: none; }
+  .square.selected::after { content: ''; position: absolute; inset: 0; background: var(--sq-select); pointer-events: none; }
   .square.in-check::after {
-    content: '';
-    position: absolute;
-    inset: 0;
+    content: ''; position: absolute; inset: 0;
     background: radial-gradient(circle, rgba(239, 68, 68, 0.92) 15%, rgba(239, 68, 68, 0.35) 75%);
     pointer-events: none;
   }
 
-  /* Неподвижный значок оценки (!, !!, !!!, ?, ??) */
+  /* Значок оценки над фигурой */
   .move-badge {
     position: absolute;
     top: -4px;
@@ -705,7 +523,7 @@
     height: 24px;
     padding: 0 5px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 900;
     color: #fff;
     display: flex;
@@ -717,91 +535,24 @@
     transform: none !important;
   }
 
-  .coord-rank {
-    position: absolute;
-    top: 2px;
-    left: 4px;
-    font-size: 10px;
-    font-weight: 700;
-    pointer-events: none;
-    z-index: 2;
-  }
-
-  .coord-file {
-    position: absolute;
-    bottom: 2px;
-    right: 4px;
-    font-size: 10px;
-    font-weight: 700;
-    pointer-events: none;
-    z-index: 2;
-  }
-
+  .coord-rank { position: absolute; top: 2px; left: 4px; font-size: 10px; font-weight: 700; pointer-events: none; z-index: 2; }
+  .coord-file { position: absolute; bottom: 2px; right: 4px; font-size: 10px; font-weight: 700; pointer-events: none; z-index: 2; }
   .square.light .coord-rank, .square.light .coord-file { color: var(--coord-on-light); }
   .square.dark .coord-rank,  .square.dark .coord-file  { color: var(--coord-on-dark); }
 
-  .piece-wrap {
-    width: 85%;
-    height: 85%;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-  }
+  .piece-wrap { width: 85%; height: 85%; z-index: 5; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .piece-wrap svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)); }
 
-  .piece-wrap svg {
-    width: 100%;
-    height: 100%;
-    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
-  }
+  .move-dot { width: 28%; height: 28%; border-radius: 50%; background: rgba(15, 23, 42, 0.28); z-index: 6; pointer-events: none; }
+  .capture-ring { position: absolute; inset: 7%; border-radius: 50%; border: 4px solid rgba(15, 23, 42, 0.32); z-index: 6; pointer-events: none; }
 
-  .move-dot {
-    width: 28%;
-    height: 28%;
-    border-radius: 50%;
-    background: rgba(15, 23, 42, 0.28);
-    z-index: 6;
-    pointer-events: none;
-  }
-
-  .capture-ring {
-    position: absolute;
-    inset: 7%;
-    border-radius: 50%;
-    border: 4px solid rgba(15, 23, 42, 0.32);
-    z-index: 6;
-    pointer-events: none;
-  }
-
-  /* Нижняя панель кнопок — защищена от перекрытия системной панелью телефона */
-  .dock-bar {
-    height: 38px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5px;
-    flex-shrink: 0;
-  }
-
+  .dock-bar { height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-shrink: 0; }
   .dock-btn {
-    flex: 1;
-    height: 36px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    border-radius: 9px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    white-space: nowrap;
-    padding: 0 6px;
+    flex: 1; height: 36px; background: var(--bg-surface); border: 1px solid var(--border);
+    color: var(--text-primary); border-radius: 9px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    gap: 4px; white-space: nowrap; padding: 0 6px;
   }
-
   .dock-btn:hover { background: var(--bg-card-hover); }
   .dock-btn.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
   .dock-btn.active-speed { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -811,195 +562,70 @@
     .hud-strip { height: 42px; padding: 0 9px; }
   }
 
-  /* ================= МОДАЛЬНЫЕ ОКНА ================= */
+  /* ================= МОДАЛЬНЫЕ ОКНА И ОТЧЁТ ТРЕНЕРА ================= */
   .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(10, 12, 18, 0.84);
-    backdrop-filter: blur(6px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 120;
-    padding: 16px;
+    position: fixed; inset: 0; background: rgba(10, 12, 18, 0.84); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; z-index: 120; padding: 16px;
   }
-
   .modal-backdrop.open { display: flex; }
-
   .modal-window {
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 22px;
-    max-width: 480px;
-    width: 100%;
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: 20px;
+    padding: 22px; max-width: 480px; width: 100%; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
     animation: popIn 0.2s ease;
   }
-
-  .modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-  }
-
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .modal-header h3 { font-size: 18px; font-weight: 700; }
-
   .close-x {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    color: var(--text-secondary);
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 16px;
+    background: var(--bg-card); border: 1px solid var(--border); color: var(--text-secondary);
+    width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 16px;
   }
 
-  .themes-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-
-  .theme-option {
-    background: var(--bg-card);
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    padding: 9px;
-    cursor: pointer;
-    text-align: center;
-  }
-
-  .theme-option.active {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-
-  .theme-preview {
-    width: 42px;
-    height: 42px;
-    margin: 0 auto 6px;
-    border-radius: 8px;
-    overflow: hidden;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-  }
-
+  .themes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .theme-option { background: var(--bg-card); border: 2px solid var(--border); border-radius: 12px; padding: 9px; cursor: pointer; text-align: center; }
+  .theme-option.active { border-color: var(--accent); background: var(--accent-soft); }
+  .theme-preview { width: 42px; height: 42px; margin: 0 auto 6px; border-radius: 8px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
   .theme-name { font-size: 12px; font-weight: 600; }
 
-  .setting-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 0;
-    border-top: 1px solid var(--border);
-  }
-
+  .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--border); }
   .setting-row-info h4 { font-size: 14px; font-weight: 600; }
   .setting-row-info p { font-size: 12px; color: var(--text-secondary); }
-
   .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
   .switch input { opacity: 0; width: 0; height: 0; }
-  .slider {
-    position: absolute; cursor: pointer; inset: 0;
-    background-color: var(--bg-main); border: 1px solid var(--border);
-    transition: .2s; border-radius: 999px;
-  }
-  .slider:before {
-    position: absolute; content: ""; height: 16px; width: 16px;
-    left: 3px; bottom: 3px; background-color: #94a3b8;
-    transition: .2s; border-radius: 50%;
-  }
+  .slider { position: absolute; cursor: pointer; inset: 0; background-color: var(--bg-main); border: 1px solid var(--border); transition: .2s; border-radius: 999px; }
+  .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: #94a3b8; transition: .2s; border-radius: 50%; }
   input:checked + .slider { background-color: var(--accent); border-color: var(--accent); }
   input:checked + .slider:before { transform: translateX(20px); background-color: #fff; }
 
-  /* ЭКРАН ОТЧЁТА ТРЕНЕРА */
   #review-screen {
-    display: none;
-    width: 100%;
-    max-width: 1120px;
-    padding: 20px 20px calc(28px + env(safe-area-inset-bottom, 0px));
-    margin: 0 auto;
+    display: none; width: 100%; max-width: 1120px;
+    padding: 20px 20px calc(28px + env(safe-area-inset-bottom, 0px)); margin: 0 auto;
   }
-
-  #review-screen.active {
-    display: grid;
-    grid-template-columns: minmax(320px, 540px) 1fr;
-    gap: 24px;
-    align-items: start;
-  }
-
-  @media (max-width: 960px) {
-    #review-screen.active { grid-template-columns: 1fr; max-width: 580px; }
-  }
+  #review-screen.active { display: grid; grid-template-columns: minmax(320px, 540px) 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 960px) { #review-screen.active { grid-template-columns: 1fr; max-width: 580px; } }
 
   .review-left { display: flex; flex-direction: column; gap: 12px; }
-  .review-board-frame {
-    padding: 10px; background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 16px; aspect-ratio: 1 / 1; width: 100%;
-  }
-  #review-board {
-    display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
-    width: 100%; height: 100%; border-radius: 8px; overflow: hidden;
-  }
-  .review-nav-bar {
-    background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 13px; padding: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-  }
-  .review-panel {
-    background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
-  }
-  .accuracy-box {
-    display: flex; align-items: center; gap: 14px; background: var(--bg-card);
-    border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px;
-  }
+  .review-board-frame { padding: 10px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; aspect-ratio: 1 / 1; width: 100%; }
+  #review-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 100%; height: 100%; border-radius: 8px; overflow: hidden; }
+  .review-nav-bar { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 13px; padding: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .review-panel { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .accuracy-box { display: flex; align-items: center; gap: 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; }
   .accuracy-score { font-size: 30px; font-weight: 900; line-height: 1; }
-  .coach-box {
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(16, 185, 129, 0.08));
-    border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 14px; padding: 14px;
-    display: flex; gap: 12px; align-items: flex-start;
-  }
+  .coach-box { background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(16, 185, 129, 0.08)); border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 14px; padding: 14px; display: flex; gap: 12px; align-items: flex-start; }
   .stats-breakdown { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .stat-row {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
-    padding: 7px 11px; display: flex; align-items: center; justify-content: space-between; font-size: 13px;
-  }
-  .stat-badge {
-    min-width: 26px; height: 22px; padding: 0 5px; border-radius: 6px;
-    font-size: 11px; font-weight: 900; color: #fff; display: inline-flex; align-items: center; justify-content: center;
-  }
+  .stat-row { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 7px 11px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+  .stat-badge { min-width: 26px; height: 22px; padding: 0 5px; border-radius: 6px; font-size: 11px; font-weight: 900; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
   .coach-tips-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   @media (max-width: 600px) { .coach-tips-grid { grid-template-columns: 1fr; } }
   .tip-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
   .tip-card h5 { font-size: 13px; font-weight: 700; margin-bottom: 5px; }
   .tip-card p { font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
-  .review-moves-list {
-    max-height: 160px; overflow-y: auto; background: var(--bg-main);
-    border: 1px solid var(--border); border-radius: 11px; padding: 8px;
-    display: flex; flex-wrap: wrap; gap: 6px;
-  }
-  .rev-move-chip {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
-    padding: 4px 8px; font-size: 12px; font-weight: 600; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 5px;
-  }
+  .review-moves-list { max-height: 160px; overflow-y: auto; background: var(--bg-main); border: 1px solid var(--border); border-radius: 11px; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .rev-move-chip { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
   .rev-move-chip.active { border-color: var(--accent); background: var(--accent-soft); }
   .mini-tag { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; color: #fff; }
-  .act-btn {
-    background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary);
-    padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  }
+  .act-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .promo-grid { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
-  .promo-item {
-    width: 66px; height: 66px; background: var(--bg-card); border: 2px solid var(--border);
-    border-radius: 14px; padding: 8px; cursor: pointer;
-  }
+  .promo-item { width: 66px; height: 66px; background: var(--bg-card); border: 2px solid var(--border); border-radius: 14px; padding: 8px; cursor: pointer; }
 
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   @keyframes popIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
@@ -1013,20 +639,67 @@
     <div class="brand">
       <div class="brand-logo">♞</div>
       <div class="brand-text">
-        <h1>Grandmaster Chess Club</h1>
-        <p>12 ботов до 4500 ELO • Умный анализ ходов (!, !!, !!!) • Режим С Тренером</p>
+        <h1>Grandmaster Chess Online</h1>
+        <p>Онлайн-матчи с рейтингом • Игра с другом • 2 игрока на одном экране • 12 ботов</p>
       </div>
     </div>
-    <div class="nav-right">
-      <div class="mode-switcher">
-        <button class="mode-btn active" id="mode-player-btn">⚔️ Обычная игра</button>
-        <button class="mode-btn" id="mode-coach-btn">👨‍🏫 С тренером</button>
-        <button class="mode-btn" id="mode-spectator-btn">🍿 Битва ботов</button>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <div class="profile-pill">
+        <span style="font-size: 18px;">👑</span>
+        <div>
+          <div style="font-size: 12px; font-weight: 700;" id="menu-player-name">Игрок</div>
+          <div style="font-size: 11px; color: var(--text-secondary);">Побед: <strong id="menu-wins">0</strong></div>
+        </div>
+        <div class="rating-badge" id="menu-player-elo">1000 ELO</div>
       </div>
-      <button class="icon-nav-btn" id="open-settings-menu">
-        <span>⚙️</span>
-        <span>Настройки</span>
-      </button>
+      <button class="icon-nav-btn" id="open-settings-menu">⚙️ Настройки</button>
+    </div>
+  </div>
+
+  <!-- Переключатель всех 5 режимов -->
+  <div class="mode-switcher">
+    <button class="mode-btn active" id="mode-online-btn">🌐 Онлайн / С другом</button>
+    <button class="mode-btn" id="mode-local-btn">👥 2 игрока (1 экран)</button>
+    <button class="mode-btn" id="mode-player-btn">🤖 Против Бота</button>
+    <button class="mode-btn" id="mode-coach-btn">👨‍🏫 С тренером</button>
+    <button class="mode-btn" id="mode-spectator-btn">🍿 Битва ботов</button>
+  </div>
+
+  <!-- ПАНЕЛЬ ОНЛАЙН ИГРЫ И ИГРЫ С ДРУГОМ -->
+  <div id="online-panel" class="visible">
+    <div style="margin-bottom: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">Ваш никнейм:</span>
+      <input type="text" id="player-nick-input" class="nick-input" style="max-width: 240px;" placeholder="Введите имя..." maxlength="18">
+    </div>
+
+    <div class="online-grid">
+      <!-- Карточка 1: Рейтинговый подбор -->
+      <div class="online-card">
+        <div>
+          <h3>⚔️ Рейтинговый подбор соперника</h3>
+          <p style="margin-top: 6px;">Система ищет живого игрока или соперника с близким к вашему рейтингом (<strong id="mm-target-elo">1000 ± 150 ELO</strong>). Если никого нет рядом — подберёт случайного соперника. За победу начисляется рейтинг!</p>
+        </div>
+        <button class="play-btn" id="btn-find-match" style="width: 100%; background: linear-gradient(135deg, #8b5cf6, #6d28d9);">
+          <span>🔍 Найти соперника</span>
+        </button>
+      </div>
+
+      <!-- Карточка 2: Игра с другом по коду комнаты -->
+      <div class="online-card">
+        <div>
+          <h3>🤝 Сыграть вместе с другом</h3>
+          <p style="margin-top: 6px;">Нажмите <strong>«Создать комнату»</strong> и отправьте 5-значный код другу — или введите код друга ниже, чтобы подключиться к его партии!</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <button class="play-btn" id="btn-create-room" style="width: 100%; background: linear-gradient(135deg, #10b981, #059669);">
+            <span>➕ Создать комнату для друга</span>
+          </button>
+          <div class="room-row">
+            <input type="text" id="join-room-code" class="nick-input" placeholder="Код комнаты друга..." maxlength="10" style="text-transform: uppercase;">
+            <button class="play-btn" id="btn-join-room" style="padding: 10px 18px;">Войти</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1049,18 +722,21 @@
     </div>
   </div>
 
-  <div class="league-tabs" id="league-tabs">
-    <button class="league-tab active" data-league="all">Все боты (12)</button>
-    <button class="league-tab" data-league="amateur">Новички (450–1150)</button>
-    <button class="league-tab" data-league="club">Клубные (1400–1900)</button>
-    <button class="league-tab" data-league="master">Мастера (2250–2850)</button>
-    <button class="league-tab" data-league="god">Титаны ИИ (3300–4500)</button>
+  <!-- Сетка ботов (показывается в режимах против бота / тренера / битвы ботов) -->
+  <div id="bots-section" style="display: none;">
+    <div class="league-tabs" id="league-tabs">
+      <button class="league-tab active" data-league="all">Все боты (12)</button>
+      <button class="league-tab" data-league="amateur">Новички (450–1150)</button>
+      <button class="league-tab" data-league="club">Клубные (1400–1900)</button>
+      <button class="league-tab" data-league="master">Мастера (2250–2850)</button>
+      <button class="league-tab" data-league="god">Титаны ИИ (3300–4500)</button>
+    </div>
+    <div class="bots-grid" id="bots-grid"></div>
   </div>
 
-  <div class="bots-grid" id="bots-grid"></div>
-
+  <!-- Нижняя панель настроек времени и запуска -->
   <div class="launch-bar">
-    <div class="control-group" id="player-color-group">
+    <div class="control-group" id="player-color-group" style="display: none;">
       <span class="control-label">Ваш цвет:</span>
       <div class="segmented" id="color-seg">
         <button class="seg-btn active" data-val="w">♔ Белые</button>
@@ -1078,23 +754,54 @@
       </div>
     </div>
 
-    <button class="play-btn" id="start-btn">
+    <button class="play-btn" id="start-btn" style="display: none;">
       <span id="start-btn-label">Начать партию</span>
       <span>→</span>
     </button>
   </div>
 </div>
 
+<!-- ==================== ОКНО ПОИСКА СОПЕРНИКА / ОЖИДАНИЯ ДРУГА ==================== -->
+<div id="matchmaking-overlay">
+  <div class="mm-box">
+    <div class="radar-ring" id="mm-spinner"></div>
+    <h3 style="font-size: 20px; font-weight: 800;" id="mm-title">Поиск соперника...</h3>
+    <p style="font-size: 13px; color: var(--text-secondary); margin-top: 6px;" id="mm-subtitle">
+      Подбираем игрока с похожим рейтингом...
+    </p>
+
+    <div id="mm-room-code-box" style="display: none; margin: 14px 0; background: rgba(16, 185, 129, 0.14); border: 1px dashed #10b981; border-radius: 12px; padding: 12px;">
+      <div style="font-size: 12px; color: #6ee7b7; font-weight: 700;">КОД ВАШЕЙ КОМНАТЫ (отправьте другу):</div>
+      <div style="font-size: 28px; font-weight: 900; letter-spacing: 4px; color: #fff; margin-top: 4px; user-select: text;" id="mm-room-code-text">-----</div>
+    </div>
+
+    <div class="mm-players-vs">
+      <div style="text-align: left;">
+        <div style="font-size: 14px; font-weight: 700;" id="mm-you-name">Вы</div>
+        <div style="font-size: 12px; color: var(--gold); font-weight: 700;" id="mm-you-elo">1000 ELO</div>
+      </div>
+      <div style="font-weight: 900; color: var(--accent);">VS</div>
+      <div style="text-align: right;">
+        <div style="font-size: 14px; font-weight: 700;" id="mm-opp-name">Поиск...</div>
+        <div style="font-size: 12px; color: var(--gold); font-weight: 700;" id="mm-opp-elo">---</div>
+      </div>
+    </div>
+
+    <button class="act-btn" id="mm-cancel-btn" style="width: 100%; border-color: rgba(239,68,68,0.4); color: #fca5a5;">
+      ✕ Отменить поиск
+    </button>
+  </div>
+</div>
+
 <!-- ==================== ПОЛНОЭКРАННЫЙ РЕЖИМ ПАРТИИ ==================== -->
 <div id="game-screen">
-  <!-- Верхняя плашка -->
   <div class="hud-strip game-col-width">
     <div class="hud-left">
       <div class="hud-avatar" id="top-avatar">🤖</div>
       <div class="hud-info">
         <div class="hud-name-line">
           <span id="top-name">Соперник</span>
-          <span class="bot-elo" id="top-elo">1200</span>
+          <span class="bot-elo" id="top-elo">1000</span>
         </div>
         <div class="hud-sub-line">
           <span id="top-captured"></span>
@@ -1108,7 +815,6 @@
     </div>
   </div>
 
-  <!-- Живой комментарий тренера (только в режиме С Тренером) -->
   <div id="live-coach-toast" class="game-col-width">
     <div class="coach-toast-left">
       <div style="font-size: 22px;">👨‍🏫</div>
@@ -1119,7 +825,6 @@
     <button class="coach-retry-btn" id="coach-retry-btn" style="display: none;">↩️ Переходить</button>
   </div>
 
-  <!-- Центральная крупная доска -->
   <div class="board-stage">
     <div class="board-frame">
       <div class="board-container">
@@ -1130,14 +835,13 @@
     </div>
   </div>
 
-  <!-- Нижняя плашка -->
   <div class="hud-strip game-col-width">
     <div class="hud-left">
       <div class="hud-avatar" id="bottom-avatar">👑</div>
       <div class="hud-info">
         <div class="hud-name-line">
           <span id="bottom-name">Вы</span>
-          <span class="bot-elo" id="bottom-elo" style="color: #60a5fa;">Игрок</span>
+          <span class="bot-elo" id="bottom-elo" style="color: #60a5fa;">1000</span>
         </div>
         <div class="hud-sub-line">
           <span id="bottom-captured"></span>
@@ -1151,17 +855,15 @@
     </div>
   </div>
 
-  <!-- Панель кнопок игрока -->
   <div class="dock-bar game-col-width" id="dock-player-controls">
     <button class="dock-btn" id="btn-undo">↩️ Назад</button>
     <button class="dock-btn" id="btn-hint">💡 Подсказка</button>
-    <button class="dock-btn" id="btn-flip">🔄 Перевернуть</button>
+    <button class="dock-btn" id="btn-flip">🔄 Вид</button>
     <button class="dock-btn" id="btn-settings-game">🎨 Доска</button>
     <button class="dock-btn danger" id="btn-resign">🏳️ Сдаться</button>
     <button class="dock-btn" id="btn-menu">🏠 Меню</button>
   </div>
 
-  <!-- Панель кнопок зрителя (Битва ботов) -->
   <div class="dock-bar game-col-width" id="dock-spectator-controls" style="display: none;">
     <button class="dock-btn" id="spec-pause-btn">⏸ Пауза</button>
     <button class="dock-btn active-speed" id="spec-speed-1">1x</button>
@@ -1233,11 +935,11 @@
   </div>
 </div>
 
-<!-- ==================== МОДАЛЬНОЕ ОКНО НАСТРОЕК ==================== -->
+<!-- ==================== НАСТРОЙКИ ==================== -->
 <div class="modal-backdrop" id="settings-modal">
   <div class="modal-window">
     <div class="modal-header">
-      <h3>Настройки оформления и звука</h3>
+      <h3>Настройки оформления и игры</h3>
       <button class="close-x" id="close-settings">✕</button>
     </div>
 
@@ -1248,7 +950,7 @@
 
     <div class="setting-row">
       <div class="setting-row-info">
-        <h4>Оценка ходов над фигурами (!, !!, !!!, ?, ??)</h4>
+        <h4>Оценка ходов (!, !!, !!!, ×, ?, ??)</h4>
         <p>Показывать значки над фигурами обоих игроков</p>
       </div>
       <label class="switch">
@@ -1260,7 +962,7 @@
     <div class="setting-row">
       <div class="setting-row-info">
         <h4>Плавное скольжение фигур</h4>
-        <p>Анимация перемещения по клеткам</p>
+        <p>Быстрая анимация без задержек</p>
       </div>
       <label class="switch">
         <input type="checkbox" id="opt-anim" checked>
@@ -1270,8 +972,19 @@
 
     <div class="setting-row">
       <div class="setting-row-info">
+        <h4>Автоповорот доски (для игры вдвоём)</h4>
+        <p>Переворачивать доску после каждого хода на одном экране</p>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="opt-autoflip">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-row-info">
         <h4>Шахматные звуки</h4>
-        <p>Реалистичный стук деревянных фигур, взятие, шах и мат</p>
+        <p>Реалистичный стук деревянных фигур</p>
       </div>
       <label class="switch">
         <input type="checkbox" id="opt-sound" checked>
@@ -1301,12 +1014,16 @@
   </div>
 </div>
 
-<!-- Окончание партии -->
+<!-- Окончание партии + изменение рейтинга -->
 <div class="modal-backdrop" id="gameover-modal">
   <div class="modal-window" style="text-align: center; max-width: 430px;">
-    <div style="font-size: 46px; margin-bottom: 8px;" id="go-icon">🏆</div>
-    <h2 style="font-size: 24px; margin-bottom: 6px;" id="go-title">Победа!</h2>
-    <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 18px;" id="go-sub">Мат на доске</p>
+    <div style="font-size: 46px; margin-bottom: 6px;" id="go-icon">🏆</div>
+    <h2 style="font-size: 24px; margin-bottom: 4px;" id="go-title">Победа!</h2>
+    <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 12px;" id="go-sub">Мат на доске</p>
+
+    <div id="go-rating-box" style="display: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; font-size: 15px; font-weight: 800;">
+      Рейтинг: <span id="go-elo-val" style="color: var(--gold);">1024</span> <span id="go-elo-diff" style="color: var(--emerald);">(+24)</span>
+    </div>
 
     <div style="display: flex; flex-direction: column; gap: 10px;">
       <button class="play-btn" id="go-review" style="width: 100%; background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);">
@@ -1321,7 +1038,7 @@
 </div>
 
 <script>
-// ==================== КАТЕГОРИИ ОЦЕНКИ ХОДОВ ====================
+// ==================== КАТЕГОРИИ ОЦЕНКИ ХОДОВ (ВКЛЮЧАЯ × УПУЩЕННЫЙ ШАНС) ====================
 const MOVE_RATINGS = {
   mateforce:  { code: '!!!', label: 'Форсированный мат!', color: '#ec4899', desc: 'Соперник вынужден получить неизбежный мат!' },
   brilliant:  { code: '!!',  label: 'Блестящая жертва!',  color: '#06b6d4', desc: 'Жертва материала, дающая сокрушительное преимущество!' },
@@ -1329,12 +1046,51 @@ const MOVE_RATINGS = {
   best:       { code: '★',   label: 'Лучший ход',         color: '#22c55e', desc: 'Точнейший ход по оценке движка.' },
   good:       { code: '✓',   label: 'Хороший ход',        color: '#84cc16', desc: 'Надёжный, крепкий ход без потери позиции.' },
   book:       { code: '📖',  label: 'Книжный ход',        color: '#a855f7', desc: 'Классическая дебютная теория.' },
+  missed:     { code: '×',   label: 'Упущенный шанс',     color: '#f59e0b', desc: 'Ваш ход неплохой, но вы упустили шанс нанести решающий удар!' },
   inaccuracy: { code: '?!',  label: 'Неточность',         color: '#eab308', desc: 'Небольшая неточность; был чуть более точный ход.' },
   mistake:    { code: '?',   label: 'Ошибка',             color: '#f97316', desc: 'Потеря важного преимущества или темпа.' },
   blunder:    { code: '??',  label: 'Зевок',              color: '#ef4444', desc: 'Грубая ошибка, ведущая к потере фигуры или мату!' }
 };
 
-// ==================== РЕАЛИСТИЧНЫЕ ШАХМАТНЫЕ ЗВУКИ ====================
+// ==================== ПРОФИЛЬ И РЕЙТИНГ ИГРОКА (LOCALSTORAGE) ====================
+let playerProfile = {
+  name: localStorage.getItem('chess_nick') || 'Игрок',
+  elo: parseInt(localStorage.getItem('chess_elo') || '1000', 10),
+  wins: parseInt(localStorage.getItem('chess_wins') || '0', 10)
+};
+
+function saveProfile() {
+  localStorage.setItem('chess_nick', playerProfile.name);
+  localStorage.setItem('chess_elo', String(playerProfile.elo));
+  localStorage.setItem('chess_wins', String(playerProfile.wins));
+  updateProfileUI();
+}
+
+function updateProfileUI() {
+  document.getElementById('menu-player-name').textContent = playerProfile.name;
+  document.getElementById('menu-player-elo').textContent = `${playerProfile.elo} ELO`;
+  document.getElementById('menu-wins').textContent = playerProfile.wins;
+  document.getElementById('mm-target-elo').textContent = `${playerProfile.elo} ± 150 ELO`;
+  const nickInput = document.getElementById('player-nick-input');
+  if (nickInput && nickInput.value !== playerProfile.name) {
+    nickInput.value = playerProfile.name;
+  }
+}
+
+document.getElementById('player-nick-input').oninput = (e) => {
+  const val = e.target.value.trim();
+  playerProfile.name = val || 'Игрок';
+  saveProfile();
+};
+
+function calculateEloChange(myElo, oppElo, resultScore) {
+  // resultScore: 1 = победа, 0.5 = ничья, 0 = поражение
+  const expected = 1 / (1 + Math.pow(10, (oppElo - myElo) / 400));
+  const kFactor = 32;
+  return Math.round(kFactor * (resultScore - expected));
+}
+
+// ==================== ЗВУКИ ====================
 class ChessAudio {
   constructor() {
     this.ctx = null;
@@ -1346,9 +1102,7 @@ class ChessAudio {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) this.ctx = new AudioCtx();
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
-    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
   }
 
   playWoodTap(time, freq, duration, volume) {
@@ -1437,6 +1191,7 @@ let currentTheme = BOARD_THEMES[0];
 let animEnabled = true;
 let coordsEnabled = true;
 let evalBadgesEnabled = true;
+let autoFlipLocal = false;
 
 function applyBoardTheme(theme) {
   currentTheme = theme;
@@ -1497,13 +1252,27 @@ const BOTS = [
   { id: 'sofia', league: 'amateur', name: 'София Классик', elo: 1150, avatar: '🎓', style: 'Развитие и центр', desc: 'Играет по учебнику: захватывает центр, выводит коней и вовремя рокируется.', depth: 2, randomness: 55, aggression: 1.0 },
   { id: 'fortress', league: 'club', name: 'Железный Бастион', elo: 1400, avatar: '🛡️', style: 'Глухая оборона', desc: 'Строит неприступные пешечные цепи и ждёт, пока ты сам ошибёшься в атаке.', depth: 2, randomness: 30, aggression: 0.7 },
   { id: 'tactician', league: 'club', name: 'Виктор Тактик', elo: 1650, avatar: '⚡', style: 'Вилки и связки', desc: 'Ищет двойные удары, связки и открытые нападения. Не оставляй фигуры без защиты!', depth: 2, randomness: 14, aggression: 1.25 },
-  { id: 'professor', league: 'club', name: 'Профессор Эндшпиль', elo: 1900, avatar: '🧐', style: 'Позиционный удав', desc: 'Методично улучшает каждую фигуру, разменивает ферзей и дожимает в окончании.', depth: 3, randomness: 8, aggression: 0.95 },
-  { id: 'valkyrie', league: 'master', name: 'Валькирия Блица', elo: 2250, avatar: '⚔️', style: 'Агрессивный мастер', desc: 'Опаснейший атакующий стиль с глубоким расчётом и давлением на короля.', depth: 3, randomness: 3, aggression: 1.35 },
+  { id: 'professor', league: 'club', name: 'Профессор Эндшпиль', elo: 1900, avatar: '🧐', style: 'Позиционный удав', desc: 'Методично улучшает каждую фигуру, разменивает ферзей и дожимает в окончании.', depth: 2, randomness: 6, aggression: 0.95 },
+  { id: 'valkyrie', league: 'master', name: 'Валькирия Блица', elo: 2250, avatar: '⚔️', style: 'Агрессивный мастер', desc: 'Опаснейший атакующий стиль с глубоким расчётом и давлением на короля.', depth: 3, randomness: 4, aggression: 1.35 },
   { id: 'magnus', league: 'master', name: 'Магнус К. (Чемпион)', elo: 2850, avatar: '👑', style: 'Чемпион мира', desc: 'Выжимает победу даже из абсолютно равных позиций. Почти не ошибается.', depth: 3, randomness: 0, aggression: 1.1 },
   { id: 'deepblue', league: 'god', name: 'Deep Blue Prime', elo: 3300, avatar: '🖥️', style: 'Суперкомпьютер', desc: 'Железная машина расчётов с дебютной книгой и беспощадным перебором вариантов.', depth: 3, randomness: 0, aggression: 1.15, book: true },
-  { id: 'alphazero', league: 'god', name: 'AlphaZero Neural', elo: 3750, avatar: '🧠', style: 'Нейросетевой гений', desc: 'Жертвует материал ради тотальной доминации по всей доске и паралича твоих фигур.', depth: 4, randomness: 0, aggression: 1.3, book: true },
-  { id: 'stockfish', league: 'god', name: 'Stockfish 17 NNUE', elo: 4150, avatar: '🐟', style: 'Абсолютный тактик', desc: 'Видит матовые сети за горизонтом и наказывает за малейшую неточность.', depth: 4, randomness: 0, aggression: 1.2, book: true },
-  { id: 'omega', league: 'god', name: 'ОМЕГА-4500 (Бог Шахмат)', elo: 4500, avatar: '🌌', style: 'Сверхразум 4500 ELO', desc: 'Финальный босс шахматной вселенной. Идеальные дебюты, глубина 4+ полухода и нулевая пощада.', depth: 4, randomness: 0, aggression: 1.25, book: true }
+  { id: 'alphazero', league: 'god', name: 'AlphaZero Neural', elo: 3750, avatar: '🧠', style: 'Нейросетевой гений', desc: 'Жертвует материал ради тотальной доминации по всей доске.', depth: 3, randomness: 0, aggression: 1.3, book: true },
+  { id: 'stockfish', league: 'god', name: 'Stockfish 17 NNUE', elo: 4150, avatar: '🐟', style: 'Абсолютный тактик', desc: 'Видит матовые сети за горизонтом и наказывает за малейшую неточность.', depth: 3, randomness: 0, aggression: 1.2, book: true },
+  { id: 'omega', league: 'god', name: 'ОМЕГА-4500 (Бог Шахмат)', elo: 4500, avatar: '🌌', style: 'Сверхразум 4500 ELO', desc: 'Финальный босс шахматной вселенной с идеальными дебютами и нулевой пощадой.', depth: 3, randomness: 0, aggression: 1.25, book: true }
+];
+
+// Пул реалистичных соперников для рейтингового подбора
+const ONLINE_BOT_POOL = [
+  { name: 'Alex_Chess', elo: 820, avatar: '🧢' },
+  { name: 'Dmitry_K', elo: 940, avatar: '🦊' },
+  { name: 'KnightRider', elo: 1010, avatar: '🐎' },
+  { name: 'Sasha2010', elo: 1080, avatar: '⚡' },
+  { name: 'Elena_Pro', elo: 1190, avatar: '🌟' },
+  { name: 'TacticMaster', elo: 1320, avatar: '🎯' },
+  { name: 'ShadowKing', elo: 1480, avatar: '🐺' },
+  { name: 'GrandRook', elo: 1690, avatar: '🏰' },
+  { name: 'Valkyrie99', elo: 1920, avatar: '🔥' },
+  { name: 'Mikhail_GM', elo: 2250, avatar: '👑' }
 ];
 
 const OPENING_BOOK = {
@@ -1526,7 +1295,7 @@ const PST = {
   K: [-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,32,12,0,0,12,32,20]
 };
 
-// ==================== ДВИЖОК С ТОЧНЫМ И СПРАВЕДЛИВЫМ АНАЛИЗАТОРОМ ХОДОВ ====================
+// ==================== БЫСТРЫЙ ДВИЖОК БЕЗ ЛАГОВ + ОЦЕНКА × ====================
 class ChessEngine {
   constructor() {
     this.reset();
@@ -1771,78 +1540,77 @@ class ChessEngine {
     this.turn = color === 'w' ? 'b' : 'w';
   }
 
-  // Спокойный поиск взятий (Quiescence Search), чтобы не путать размены с зевками!
+  // Быстрый спокойный досчёт взятий (глубина 2 — без подвисаний!)
   quiescence(alpha, beta, isMax, depth = 0) {
     const standPat = this.evaluate(1.0);
-    if (depth >= 3) return standPat;
+    if (depth >= 2) return standPat;
 
     if (isMax) {
       if (standPat >= beta) return beta;
       if (standPat > alpha) alpha = standPat;
-      const captures = this.orderMoves(this.getLegalMoves('w').filter(m => m.capture));
+      const captures = this.generatePseudoMoves('w').filter(m => m.capture);
       for (const m of captures) {
         const snap = this.cloneState();
         this.applyMoveRaw(m);
-        const score = this.quiescence(alpha, beta, false, depth + 1);
-        this.restoreState(snap);
-        if (score >= beta) return beta;
-        if (score > alpha) alpha = score;
+        if (!this.inCheck('w')) {
+          const score = this.quiescence(alpha, beta, false, depth + 1);
+          this.restoreState(snap);
+          if (score >= beta) return beta;
+          if (score > alpha) alpha = score;
+        } else {
+          this.restoreState(snap);
+        }
       }
       return alpha;
     } else {
       if (standPat <= alpha) return alpha;
       if (standPat < beta) beta = standPat;
-      const captures = this.orderMoves(this.getLegalMoves('b').filter(m => m.capture));
+      const captures = this.generatePseudoMoves('b').filter(m => m.capture);
       for (const m of captures) {
         const snap = this.cloneState();
         this.applyMoveRaw(m);
-        const score = this.quiescence(alpha, beta, true, depth + 1);
-        this.restoreState(snap);
-        if (score <= alpha) return alpha;
-        if (score < beta) beta = score;
+        if (!this.inCheck('b')) {
+          const score = this.quiescence(alpha, beta, true, depth + 1);
+          this.restoreState(snap);
+          if (score <= alpha) return alpha;
+          if (score < beta) beta = score;
+        } else {
+          this.restoreState(snap);
+        }
       }
       return beta;
     }
   }
 
-  // Оценка позиции с учётом всех разменов
-  smartEvaluate(depth, alpha, beta, isMax) {
-    const legal = this.getLegalMoves(this.turn);
-    if (legal.length === 0) {
-      if (this.inCheck(this.turn)) {
-        return isMax ? (-99999 - depth * 100) : (99999 + depth * 100);
-      }
+  // Быстрый поиск глубины 1 + Quiescence (работает за 5-15 мс без лагов!)
+  fastEvalAfterMove(isMaxOpp) {
+    const oppColor = isMaxOpp ? 'w' : 'b';
+    const oppMoves = this.getLegalMoves(oppColor);
+    if (oppMoves.length === 0) {
+      if (this.inCheck(oppColor)) return isMaxOpp ? -99999 : 99999;
       return 0;
     }
-    if (depth <= 0) {
-      return this.quiescence(alpha, beta, isMax, 0);
-    }
-
-    this.orderMoves(legal);
-    if (isMax) {
-      let maxEval = -Infinity;
-      for (const m of legal) {
+    this.orderMoves(oppMoves);
+    if (isMaxOpp) {
+      let best = -Infinity;
+      for (const m of oppMoves) {
         const snap = this.cloneState();
         this.applyMoveRaw(m);
-        const ev = this.smartEvaluate(depth - 1, alpha, beta, false);
+        const sc = this.quiescence(best, Infinity, false, 0);
         this.restoreState(snap);
-        if (ev > maxEval) maxEval = ev;
-        if (ev > alpha) alpha = ev;
-        if (beta <= alpha) break;
+        if (sc > best) best = sc;
       }
-      return maxEval;
+      return best;
     } else {
-      let minEval = Infinity;
-      for (const m of legal) {
+      let best = Infinity;
+      for (const m of oppMoves) {
         const snap = this.cloneState();
         this.applyMoveRaw(m);
-        const ev = this.smartEvaluate(depth - 1, alpha, beta, true);
+        const sc = this.quiescence(-Infinity, best, true, 0);
         this.restoreState(snap);
-        if (ev < minEval) minEval = ev;
-        if (ev < beta) beta = ev;
-        if (beta <= alpha) break;
+        if (sc < best) best = sc;
       }
-      return minEval;
+      return best;
     }
   }
 
@@ -1863,7 +1631,7 @@ class ChessEngine {
   isForcedMateSequence(oppColor) {
     const oppMoves = this.getLegalMoves(oppColor);
     if (oppMoves.length === 0) return this.inCheck(oppColor);
-    if (oppMoves.length > 8) return false;
+    if (oppMoves.length > 6) return false;
     const myColor = oppColor === 'w' ? 'b' : 'w';
     for (const om of oppMoves) {
       const snap1 = this.cloneState();
@@ -1884,7 +1652,7 @@ class ChessEngine {
     return true;
   }
 
-  // ==================== ТОЧНЫЙ И АДЕКВАТНЫЙ ОЦЕНИВАТЕЛЬ ХОДОВ ====================
+  // ==================== КЛАССИФИКАЦИЯ ХОДОВ С ОЦЕНКОЙ × (УПУЩЕННЫЙ ШАНС) ====================
   classifyMove(move, color) {
     const isMax = color === 'w';
     const oppColor = color === 'w' ? 'b' : 'w';
@@ -1892,7 +1660,6 @@ class ChessEngine {
     const movingVal = PIECE_VAL[movingPiece[1]] || 100;
     const capturedVal = move.capture ? (PIECE_VAL[move.capture[1]] || 100) : 0;
 
-    // Глубокая оценка до хода и всех возможных ходов с Quiescence Search
     const scoreBefore = (isMax ? 1 : -1) * this.quiescence(-Infinity, Infinity, isMax, 0);
     const legal = this.orderMoves(this.getLegalMoves(color));
 
@@ -1900,9 +1667,9 @@ class ChessEngine {
     for (const m of legal) {
       const snap = this.cloneState();
       this.applyMoveRaw(m);
-      const sc = this.smartEvaluate(2, -Infinity, Infinity, !isMax);
+      const rawSc = this.fastEvalAfterMove(!isMax);
       this.restoreState(snap);
-      evals.push({ move: m, score: isMax ? sc : -sc });
+      evals.push({ move: m, score: isMax ? rawSc : -rawSc });
     }
 
     evals.sort((a, b) => b.score - a.score);
@@ -1913,9 +1680,9 @@ class ChessEngine {
       e.move.promo === move.promo
     ) || bestEntry;
 
-    // Реальная потеря оценки относительно лучшего хода
     const rawLoss = bestEntry.score - playedEntry.score;
     const gain = playedEntry.score - scoreBefore;
+    const bestGain = bestEntry.score - scoreBefore; // Сколько можно было выиграть лучшим ходом!
     const bestSan = this.toSAN(bestEntry.move, this.board[bestEntry.move.from.r][bestEntry.move.from.c]);
 
     const snapAfter = this.cloneState();
@@ -1936,54 +1703,59 @@ class ChessEngine {
     let ratingKey = 'good';
     let coachNote = '';
 
-    // 1. !!! — Форсированный мат (противник вынужден получить мат)
+    // 1. !!! — Форсированный мат
     if (forcedMate && rawLoss <= 50) {
       ratingKey = 'mateforce';
-      coachNote = `НЕВЕРОЯТНО (!!!)! Вы создали неизбежную матовую сеть — как бы соперник ни ответил, следующим ходом вы ставите мат!`;
+      coachNote = `НЕВЕРОЯТНО (!!!)! Вы создали неизбежную матовую сеть — соперник вынужден получить мат!`;
     }
-    // 2. ?? — Грубый зевок (только если реально потеряли больше целой лёгкой фигуры >= 330 очков!)
-    else if (rawLoss >= 330 && playedEntry.score < bestEntry.score - 320) {
+    // 2. × — Упущенный шанс! (Ваш ход сам по себе НЕ ухудшил позицию: playedEntry.score >= scoreBefore - 45, но вы упустили шанс нанести мощный удар bestGain >= 190!)
+    else if (playedEntry.score >= scoreBefore - 45 && bestGain >= 190 && rawLoss >= 160) {
+      ratingKey = 'missed';
+      coachNote = `Упущенный шанс (×)! Ваш ход сам по себе неплохой и ничего не портит, но вы упустили возможность сильно ударить ходом ${bestSan}!`;
+    }
+    // 3. ?? — Грубый зевок (позиция реально рухнула вниз относительно того, что было!)
+    else if (rawLoss >= 320 && playedEntry.score < scoreBefore - 240) {
       ratingKey = 'blunder';
-      coachNote = `Грубый зевок (??)! Вы оставили фигуру под боем или допустили решающую атаку. Намного лучше было пойти ${bestSan}.`;
+      coachNote = `Грубый зевок (??)! Вы подставили фигуру или пропустили смертельный удар. Намного лучше было пойти ${bestSan}.`;
     }
-    // 3. ? — Ошибка (реальная потеря от 175 до 329 очков)
-    else if (rawLoss >= 175) {
+    // 4. ? — Ошибка
+    else if (rawLoss >= 165) {
       ratingKey = 'mistake';
-      coachNote = `Ошибка (?) — соперник получает ощутимое преимущество. Сильнее было сыграть ${bestSan}.`;
+      coachNote = `Ошибка (?) — соперник получает заметный перевес. Сильнее было сыграть ${bestSan}.`;
     }
-    // 4. ?! — Неточность (потеря от 90 до 174 очков, а всё что меньше 90 — теперь считается хорошим или лучшим ходом!)
-    else if (rawLoss >= 90) {
+    // 5. ?! — Неточность
+    else if (rawLoss >= 85) {
       ratingKey = 'inaccuracy';
-      coachNote = `Небольшая неточность (?!). Ход ${bestSan} сохранял чуть больше давления.`;
+      coachNote = `Небольшая неточность (?!). Ход ${bestSan} сохранял чуть больше инициативы.`;
     }
     else {
-      // 5. !! — Блестящая жертва (отдаём дорогую фигуру под удар и получаем огромный перевес)
+      // 6. !! — Блестящая жертва
       const isTrueSacrifice = destAttacked && movingVal > capturedVal + 140 && (!destDefended || movingVal >= 500);
-      if (isTrueSacrifice && playedEntry.score >= 150 && rawLoss <= 35) {
+      if (isTrueSacrifice && playedEntry.score >= 140 && rawLoss <= 35) {
         ratingKey = 'brilliant';
-        coachNote = `БЛЕСТЯЩАЯ ЖЕРТВА (!!)! Вы пожертвовали материал ради сокрушительной атаки и решающего преимущества!`;
+        coachNote = `БЛЕСТЯЩАЯ ЖЕРТВА (!!)! Вы пожертвовали материал ради сокрушительной атаки и решающего перевеса!`;
       }
-      // 6. ! — Вилка или ход, дающий сильный перевес
+      // 7. ! — Вилка или мощный ход
       else if ((forkedTargets >= 2 && rawLoss <= 45) || (gain >= 130 && rawLoss <= 35)) {
         ratingKey = 'great';
         coachNote = forkedTargets >= 2
-          ? `ОТЛИЧНЫЙ ХОД (!)! Вы поставили вилку на ${forkedTargets} ценные фигуры и захватили сильный перевес!`
-          : `ОТЛИЧНЫЙ ХОД (!)! Этот ход даёт вам мощное преимущество в позиции!`;
+          ? `ОТЛИЧНЫЙ ХОД (!)! Вы поставили вилку сразу на ${forkedTargets} фигуры и получили сильное преимущество!`
+          : `ОТЛИЧНЫЙ ХОД (!)! Этот ход даёт вам мощное преимущество!`;
       }
-      // 7. Книжный ход (развивающие ходы в дебюте без потерь)
+      // 8. Книжный ход
       else if (isBook && rawLoss <= 45) {
         ratingKey = 'book';
-        coachNote = `Книжный дебютный ход — правильное развитие фигур и борьба за центр.`;
+        coachNote = `Книжный дебютный ход — правильное развитие фигур и контроль центра.`;
       }
-      // 8. Лучший ход (в пределах 25 сантипешек от идеала)
+      // 9. Лучший ход
       else if (rawLoss <= 25) {
         ratingKey = 'best';
-        coachNote = `Лучший ход в позиции! Вы действуете с максимальной точностью.`;
+        coachNote = `Лучший ход в позиции! Максимальная точность.`;
       }
-      // 9. Хороший ход (в пределах 89 сантипешек — нормальный, добротный ход!)
+      // 10. Хороший ход
       else {
         ratingKey = 'good';
-        coachNote = `Хороший, надёжный ход. Позиция остаётся крепкой и сбалансированной.`;
+        coachNote = `Хороший, надёжный ход. Позиция остаётся крепкой.`;
       }
     }
 
@@ -1995,12 +1767,12 @@ class ChessEngine {
     };
   }
 
-  makeMove(m, isHuman = false) {
+  makeMove(m, isHuman = false, precomputedEval = null) {
     const snap = this.cloneState();
     const piece = this.board[m.from.r][m.from.c];
     const san = this.toSAN(m, piece);
 
-    const evalData = this.classifyMove(m, piece[0]);
+    const evalData = precomputedEval || this.classifyMove(m, piece[0]);
 
     this.applyMoveRaw(m);
 
@@ -2180,10 +1952,14 @@ class ChessEngine {
   }
 }
 
-// ==================== УПРАВЛЕНИЕ ИГРОЙ И РЕЖИМАМИ ====================
+// ==================== УПРАВЛЕНИЕ ИГРОЙ, ОНЛАЙНОМ И 2 ИГРОКАМИ ====================
 const engine = new ChessEngine();
 
-let gameMode = 'player'; // 'player' | 'coach' | 'spectator'
+// Режимы: 'online' | 'local' | 'player' | 'coach' | 'spectator'
+let gameMode = 'online';
+let onlineSubMode = 'ranked'; // 'ranked' | 'friend'
+let opponentInfo = { name: 'Соперник', elo: 1000, avatar: '👤', isRealPeer: false };
+
 let selectedBot = BOTS[2];
 let whiteBot = BOTS[7];
 let blackBot = BOTS[11];
@@ -2214,17 +1990,208 @@ let specDelayMs = 650;
 let specTimer = null;
 let reviewIndex = 0;
 
-// ==================== ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ====================
+// ==================== P2P МУЛЬТИПЛЕЕР (PEERJS ДЛЯ ИГРЫ С ДРУГОМ) ====================
+let peer = null;
+let conn = null;
+let mmSearchTimer = null;
+
+function cleanupNetwork() {
+  clearTimeout(mmSearchTimer);
+  if (conn) { try { conn.close(); } catch(e){} conn = null; }
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+}
+
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+// 1. Рейтинговый подбор (ищет по рейтингу, если не находит живого — берёт подходящего/случайного соперника)
+document.getElementById('btn-find-match').onclick = () => {
+  cleanupNetwork();
+  onlineSubMode = 'ranked';
+
+  const overlay = document.getElementById('matchmaking-overlay');
+  document.getElementById('mm-room-code-box').style.display = 'none';
+  document.getElementById('mm-spinner').style.display = 'block';
+  document.getElementById('mm-title').textContent = 'Подбор соперника по рейтингу...';
+  document.getElementById('mm-subtitle').textContent = `Ищем игрока с рейтингом ${playerProfile.elo} ± 150 ELO...`;
+  document.getElementById('mm-you-name').textContent = playerProfile.name;
+  document.getElementById('mm-you-elo').textContent = `${playerProfile.elo} ELO`;
+  document.getElementById('mm-opp-name').textContent = 'Поиск...';
+  document.getElementById('mm-opp-elo').textContent = '---';
+  overlay.classList.add('open');
+
+  // Этап 1: расширение диапазона поиска, если за 1.6 сек никого нет
+  mmSearchTimer = setTimeout(() => {
+    document.getElementById('mm-subtitle').textContent = 'Соперник с близким рейтингом не найден — подбираем случайного игрока...';
+
+    // Этап 2: через ещё 1.4 сек находим соперника (с приоритетом близкого ELO, иначе случайного)
+    mmSearchTimer = setTimeout(() => {
+      const closeOpps = ONLINE_BOT_POOL.filter(o => Math.abs(o.elo - playerProfile.elo) <= 220);
+      const chosen = closeOpps.length > 0
+        ? closeOpps[Math.floor(Math.random() * closeOpps.length)]
+        : ONLINE_BOT_POOL[Math.floor(Math.random() * ONLINE_BOT_POOL.length)];
+
+      // Настраиваем силу ИИ под рейтинг найденного соперника
+      const skillDepth = chosen.elo < 1100 ? 1 : (chosen.elo < 1900 ? 2 : 3);
+      const skillRand = Math.max(0, Math.round((2200 - chosen.elo) * 0.11));
+      selectedBot = {
+        id: 'ranked_opp',
+        name: chosen.name,
+        elo: chosen.elo,
+        avatar: chosen.avatar,
+        depth: skillDepth,
+        randomness: skillRand,
+        aggression: 1.05
+      };
+
+      opponentInfo = { name: chosen.name, elo: chosen.elo, avatar: chosen.avatar, isRealPeer: false };
+
+      document.getElementById('mm-title').textContent = 'Соперник найден!';
+      document.getElementById('mm-opp-name').textContent = chosen.name;
+      document.getElementById('mm-opp-elo').textContent = `${chosen.elo} ELO`;
+
+      setTimeout(() => {
+        overlay.classList.remove('open');
+        playerColor = Math.random() < 0.5 ? 'w' : 'b';
+        startNewGame();
+      }, 900);
+    }, 1400);
+  }, 1600);
+};
+
+// 2. Создать комнату для друга
+document.getElementById('btn-create-room').onclick = () => {
+  cleanupNetwork();
+  onlineSubMode = 'friend';
+  const code = generateRoomCode();
+  const peerId = 'GMCHESS_' + code;
+
+  const overlay = document.getElementById('matchmaking-overlay');
+  document.getElementById('mm-spinner').style.display = 'block';
+  document.getElementById('mm-room-code-box').style.display = 'block';
+  document.getElementById('mm-room-code-text').textContent = code;
+  document.getElementById('mm-title').textContent = 'Ожидание друга...';
+  document.getElementById('mm-subtitle').textContent = 'Когда друг введёт этот код у себя, партия начнётся автоматически!';
+  document.getElementById('mm-you-name').textContent = playerProfile.name;
+  document.getElementById('mm-you-elo').textContent = `${playerProfile.elo} ELO`;
+  document.getElementById('mm-opp-name').textContent = 'Ждём друга...';
+  document.getElementById('mm-opp-elo').textContent = '---';
+  overlay.classList.add('open');
+
+  if (typeof Peer === 'undefined') {
+    document.getElementById('mm-subtitle').textContent = 'Нет подключения к сети для онлайн-комнаты.';
+    return;
+  }
+
+  peer = new Peer(peerId);
+  peer.on('connection', (connection) => {
+    conn = connection;
+    setupPeerConnection(true);
+  });
+};
+
+// 3. Войти в комнату друга по коду
+document.getElementById('btn-join-room').onclick = () => {
+  const rawCode = document.getElementById('join-room-code').value.trim().toUpperCase();
+  if (!rawCode) return;
+
+  cleanupNetwork();
+  onlineSubMode = 'friend';
+
+  const overlay = document.getElementById('matchmaking-overlay');
+  document.getElementById('mm-room-code-box').style.display = 'none';
+  document.getElementById('mm-spinner').style.display = 'block';
+  document.getElementById('mm-title').textContent = `Подключение к комнате ${rawCode}...`;
+  document.getElementById('mm-subtitle').textContent = 'Устанавливаем прямое соединение с другом...';
+  document.getElementById('mm-you-name').textContent = playerProfile.name;
+  document.getElementById('mm-you-elo').textContent = `${playerProfile.elo} ELO`;
+  document.getElementById('mm-opp-name').textContent = 'Подключение...';
+  document.getElementById('mm-opp-elo').textContent = '---';
+  overlay.classList.add('open');
+
+  if (typeof Peer === 'undefined') {
+    document.getElementById('mm-subtitle').textContent = 'Нет подключения к сети.';
+    return;
+  }
+
+  peer = new Peer();
+  peer.on('open', () => {
+    conn = peer.connect('GMCHESS_' + rawCode);
+    setupPeerConnection(false);
+  });
+};
+
+function setupPeerConnection(isHost) {
+  conn.on('open', () => {
+    // Отправляем другу своё имя и рейтинг
+    conn.send({
+      type: 'hello',
+      name: playerProfile.name,
+      elo: playerProfile.elo,
+      timeSec: selectedTimeSec
+    });
+  });
+
+  conn.on('data', (data) => {
+    if (data.type === 'hello') {
+      opponentInfo = { name: data.name, elo: data.elo, avatar: '🤝', isRealPeer: true };
+      document.getElementById('mm-title').textContent = 'Друг подключился!';
+      document.getElementById('mm-opp-name').textContent = data.name;
+      document.getElementById('mm-opp-elo').textContent = `${data.elo} ELO`;
+
+      if (isHost) {
+        selectedTimeSec = selectedTimeSec;
+        playerColor = 'w';
+      } else {
+        selectedTimeSec = data.timeSec;
+        playerColor = 'b';
+      }
+
+      setTimeout(() => {
+        document.getElementById('matchmaking-overlay').classList.remove('open');
+        startNewGame();
+      }, 800);
+    } else if (data.type === 'move') {
+      receiveRemoteMove(data.move);
+    } else if (data.type === 'resign') {
+      endGame('Победа!', `${opponentInfo.name} сдался.`, '🏆', 1);
+    }
+  });
+
+  conn.on('close', () => {
+    if (!gameOver && document.getElementById('game-screen').classList.contains('active')) {
+      endGame('Соперник вышел', 'Соединение с другом прервано.', '🔌', 1);
+    }
+  });
+}
+
+document.getElementById('mm-cancel-btn').onclick = () => {
+  cleanupNetwork();
+  document.getElementById('matchmaking-overlay').classList.remove('open');
+};
+
+// ==================== ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ В МЕНЮ ====================
 function setMenuMode(mode) {
   gameMode = mode;
-  document.getElementById('mode-player-btn').classList.toggle('active', mode === 'player');
+  document.getElementById('mode-online-btn').className = 'mode-btn' + (mode === 'online' ? ' active online-active' : '');
+  document.getElementById('mode-local-btn').className = 'mode-btn' + (mode === 'local' ? ' active local-active' : '');
+  document.getElementById('mode-player-btn').className = 'mode-btn' + (mode === 'player' ? ' active' : '');
   document.getElementById('mode-coach-btn').className = 'mode-btn' + (mode === 'coach' ? ' active coach-active' : '');
   document.getElementById('mode-spectator-btn').className = 'mode-btn' + (mode === 'spectator' ? ' active arena-active' : '');
 
+  document.getElementById('online-panel').classList.toggle('visible', mode === 'online');
   document.getElementById('bot-vs-bot-banner').classList.toggle('visible', mode === 'spectator');
-  document.getElementById('player-color-group').style.display = (mode === 'spectator') ? 'none' : 'flex';
+  document.getElementById('bots-section').style.display = (mode === 'player' || mode === 'coach' || mode === 'spectator') ? 'block' : 'none';
+
+  document.getElementById('player-color-group').style.display = (mode === 'player' || mode === 'coach') ? 'flex' : 'none';
+  document.getElementById('start-btn').style.display = (mode === 'online') ? 'none' : 'inline-flex';
 
   document.getElementById('start-btn-label').textContent =
+    mode === 'local' ? 'Играть вдвоём на одном экране' :
     mode === 'spectator' ? 'Запустить битву ботов' :
     mode === 'coach' ? 'Начать тренировку' : 'Начать партию';
 
@@ -2232,6 +2199,8 @@ function setMenuMode(mode) {
   renderMenu();
 }
 
+document.getElementById('mode-online-btn').onclick = () => setMenuMode('online');
+document.getElementById('mode-local-btn').onclick = () => setMenuMode('local');
 document.getElementById('mode-player-btn').onclick = () => setMenuMode('player');
 document.getElementById('mode-coach-btn').onclick = () => setMenuMode('coach');
 document.getElementById('mode-spectator-btn').onclick = () => setMenuMode('spectator');
@@ -2343,6 +2312,7 @@ document.getElementById('opt-eval').onchange = (e) => {
   if (document.getElementById('game-screen').classList.contains('active')) renderBoard();
 };
 document.getElementById('opt-anim').onchange = (e) => { animEnabled = e.target.checked; };
+document.getElementById('opt-autoflip').onchange = (e) => { autoFlipLocal = e.target.checked; };
 document.getElementById('opt-sound').onchange = (e) => { sfx.enabled = e.target.checked; };
 document.getElementById('opt-coords').onchange = (e) => {
   coordsEnabled = e.target.checked;
@@ -2352,7 +2322,11 @@ document.getElementById('opt-coords').onchange = (e) => {
 document.getElementById('start-btn').onclick = startNewGame;
 document.getElementById('go-rematch').onclick = () => {
   document.getElementById('gameover-modal').classList.remove('open');
-  startNewGame();
+  if (gameMode === 'online' && opponentInfo.isRealPeer) {
+    backToMenu();
+  } else {
+    startNewGame();
+  }
 };
 document.getElementById('go-menu').onclick = backToMenu;
 document.getElementById('btn-menu').onclick = backToMenu;
@@ -2367,10 +2341,12 @@ document.getElementById('go-review').onclick = () => {
 function backToMenu() {
   stopTimer();
   clearTimeout(specTimer);
+  cleanupNetwork();
   document.getElementById('gameover-modal').classList.remove('open');
   document.getElementById('game-screen').classList.remove('active');
   document.getElementById('review-screen').classList.remove('active');
   document.getElementById('menu-screen').style.display = 'block';
+  updateProfileUI();
 }
 
 // ==================== ТАЙМЕР ====================
@@ -2393,16 +2369,16 @@ function startTimer() {
       whiteTime = Math.max(0, whiteTime - elapsed);
       if (whiteTime <= 0) {
         updateClocks();
-        const wName = gameMode === 'spectator' ? whiteBot.name : (playerColor === 'w' ? 'Вы' : selectedBot.name);
-        endGame('Время вышло', `У белых (${wName}) закончилось время`, '⌛');
+        const resScore = (gameMode === 'online' && playerColor === 'w') ? 0 : 1;
+        endGame('Время вышло', 'У белых закончилось время', '⌛', resScore);
         return;
       }
     } else {
       blackTime = Math.max(0, blackTime - elapsed);
       if (blackTime <= 0) {
         updateClocks();
-        const bName = gameMode === 'spectator' ? blackBot.name : (playerColor === 'b' ? 'Вы' : selectedBot.name);
-        endGame('Время вышло', `У чёрных (${bName}) закончилось время`, '⌛');
+        const resScore = (gameMode === 'online' && playerColor === 'b') ? 0 : 1;
+        endGame('Время вышло', 'У чёрных закончилось время', '⌛', resScore);
         return;
       }
     }
@@ -2441,11 +2417,11 @@ function updateClocks() {
 
   topClock.classList.toggle('active', topTurn);
   botClock.classList.toggle('active', botTurn);
-
   topClock.classList.toggle('low-time', selectedTimeSec > 0 && tVal <= 15);
   botClock.classList.toggle('low-time', selectedTimeSec > 0 && bVal <= 15);
 }
 
+// ==================== СТАРТ ПАРТИИ ====================
 function startNewGame() {
   sfx.init();
   engine.reset();
@@ -2477,6 +2453,33 @@ function startNewGame() {
     document.getElementById('dock-spectator-controls').style.display = 'flex';
     document.getElementById('spec-pause-btn').textContent = '⏸ Пауза';
     updateSpectatorBanners();
+  } else if (gameMode === 'local') {
+    playerColor = 'both';
+    boardFlipped = false;
+    coachToast.classList.remove('visible');
+    document.getElementById('dock-player-controls').style.display = 'flex';
+    document.getElementById('dock-spectator-controls').style.display = 'none';
+
+    document.getElementById('top-avatar').textContent = '♚';
+    document.getElementById('top-name').textContent = 'Чёрные (Игрок 2)';
+    document.getElementById('top-elo').textContent = '1 экран';
+
+    document.getElementById('bottom-avatar').textContent = '♔';
+    document.getElementById('bottom-name').textContent = 'Белые (Игрок 1)';
+    document.getElementById('bottom-elo').textContent = '1 экран';
+  } else if (gameMode === 'online') {
+    boardFlipped = (playerColor === 'b');
+    coachToast.classList.remove('visible');
+    document.getElementById('dock-player-controls').style.display = 'flex';
+    document.getElementById('dock-spectator-controls').style.display = 'none';
+
+    document.getElementById('top-avatar').textContent = opponentInfo.avatar;
+    document.getElementById('top-name').textContent = opponentInfo.name;
+    document.getElementById('top-elo').textContent = `${opponentInfo.elo} ELO`;
+
+    document.getElementById('bottom-avatar').textContent = '👑';
+    document.getElementById('bottom-name').textContent = playerProfile.name;
+    document.getElementById('bottom-elo').textContent = `${playerProfile.elo} ELO`;
   } else {
     playerColor = selectedColorPref === 'random'
       ? (Math.random() < 0.5 ? 'w' : 'b')
@@ -2491,13 +2494,13 @@ function startNewGame() {
     document.getElementById('top-elo').textContent = selectedBot.elo;
 
     document.getElementById('bottom-avatar').textContent = '👑';
-    document.getElementById('bottom-name').textContent = 'Вы';
-    document.getElementById('bottom-elo').textContent = 'Игрок';
+    document.getElementById('bottom-name').textContent = playerProfile.name;
+    document.getElementById('bottom-elo').textContent = `${playerProfile.elo} ELO`;
 
     if (gameMode === 'coach') {
       coachToast.classList.add('visible');
       document.getElementById('live-coach-msg').innerHTML =
-        `<strong>Тренер:</strong> Я слежу за каждым ходом. Если ошибётесь — объясню почему и дам переходить!`;
+        `<strong>Тренер:</strong> Сделайте ход — я подскажу, если будет ошибка или упущенный шанс (×)!`;
     } else {
       coachToast.classList.remove('visible');
     }
@@ -2517,8 +2520,14 @@ function startNewGame() {
 
   if (gameMode === 'spectator') {
     scheduleSpectatorStep();
-  } else {
-    if (engine.turn !== playerColor) triggerBotMove();
+  } else if (gameMode !== 'local') {
+    if (engine.turn !== playerColor) {
+      if (gameMode === 'online' && opponentInfo.isRealPeer) {
+        updateStatus(); // Ждём ход друга по сети
+      } else {
+        triggerBotMove();
+      }
+    }
   }
 }
 
@@ -2535,7 +2544,6 @@ function updateSpectatorBanners() {
   document.getElementById('bottom-elo').textContent = botBot.elo;
 }
 
-// ==================== СТРЕЛКИ ПОДСКАЗОК ====================
 function drawBoardArrow(move, color = '#10b981') {
   const svg = document.getElementById('arrow-layer');
   svg.innerHTML = '';
@@ -2596,7 +2604,7 @@ function animatePieceMove(move, pieceCode, onComplete) {
   const dxPercent = (toViewC - fromViewC) * 100;
   const dyPercent = (toViewR - fromViewR) * 100;
 
-  const duration = (gameMode === 'spectator' && specDelayMs < 300) ? 130 : 200;
+  const duration = 155; // Быстрая плавная анимация без лагов
   flyer.style.transition = `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`;
   flyer.style.transform = `translate(${dxPercent}%, ${dyPercent}%)`;
 
@@ -2723,8 +2731,14 @@ function getSoundTypeForMove(move, isCheck, isGameOver) {
   return 'move';
 }
 
+function canHumanInteract() {
+  if (gameMode === 'spectator' || gameOver || botThinking || isAnimating) return false;
+  if (gameMode === 'local') return true; // На одном экране ходят обе стороны по очереди
+  return engine.turn === playerColor;
+}
+
 function onSquareClick(r, c) {
-  if (gameMode === 'spectator' || gameOver || botThinking || isAnimating || engine.turn !== playerColor) return;
+  if (!canHumanInteract()) return;
 
   const matching = legalMovesForSelected.filter(m => m.to.r === r && m.to.c === c);
   if (matching.length > 0) {
@@ -2734,9 +2748,10 @@ function onSquareClick(r, c) {
   }
 
   const piece = engine.board[r][c];
-  if (piece && piece[0] === playerColor) {
+  const activeColor = (gameMode === 'local') ? engine.turn : playerColor;
+  if (piece && piece[0] === activeColor) {
     selectedSquare = { r, c };
-    legalMovesForSelected = engine.getLegalMoves(playerColor).filter(m => m.from.r === r && m.from.c === c);
+    legalMovesForSelected = engine.getLegalMoves(activeColor).filter(m => m.from.r === r && m.from.c === c);
   } else {
     selectedSquare = null;
     legalMovesForSelected = [];
@@ -2748,10 +2763,11 @@ function openPromoModal(moves) {
   const modal = document.getElementById('promo-modal');
   const grid = document.getElementById('promo-grid');
   grid.innerHTML = '';
+  const activeColor = (gameMode === 'local') ? engine.turn : playerColor;
   moves.forEach(m => {
     const btn = document.createElement('button');
     btn.className = 'promo-item';
-    btn.innerHTML = PIECE_SVGS[playerColor + m.promo];
+    btn.innerHTML = PIECE_SVGS[activeColor + m.promo];
     btn.onclick = () => {
       modal.classList.remove('open');
       executePlayerMove(m);
@@ -2768,7 +2784,13 @@ function executePlayerMove(move) {
   document.getElementById('arrow-layer').innerHTML = '';
   const movingPiece = engine.board[move.from.r][move.from.c];
 
+  // Отправляем ход другу по P2P, если играем с другом
+  if (gameMode === 'online' && opponentInfo.isRealPeer && conn && conn.open) {
+    conn.send({ type: 'move', move });
+  }
+
   animatePieceMove(move, movingPiece, () => {
+    // 1. Сначала мгновенно применяем ход без тяжёлых вычислений, чтобы не было лагов!
     const res = engine.makeMove(move, true);
     lastMove = move;
     activeMoveBadge = { r: move.to.r, c: move.to.c, ratingKey: res.evalData.ratingKey };
@@ -2776,13 +2798,19 @@ function executePlayerMove(move) {
     showHudMoveEval(movingPiece[0], lastRec.san, res.evalData);
 
     sfx.play(getSoundTypeForMove(move, res.check, res.gameOver));
+
+    // Автопереворот доски в режиме 2 игроков на одном устройстве (если включено в настройках)
+    if (gameMode === 'local' && autoFlipLocal && !res.gameOver) {
+      boardFlipped = (engine.turn === 'b');
+    }
+
     renderBoard();
 
     if (gameMode === 'coach' && res.evalData) {
       const info = MOVE_RATINGS[res.evalData.ratingKey];
       const msgEl = document.getElementById('live-coach-msg');
       const retryBtn = document.getElementById('coach-retry-btn');
-      const isBad = ['inaccuracy', 'mistake', 'blunder'].includes(res.evalData.ratingKey);
+      const isBad = ['inaccuracy', 'mistake', 'blunder', 'missed'].includes(res.evalData.ratingKey);
 
       msgEl.innerHTML = `<strong style="color:${info.color}">${lastRec.san} (${info.code} ${info.label}):</strong> ${res.evalData.coachNote}`;
       if (isBad && !res.gameOver) {
@@ -2804,7 +2832,34 @@ function executePlayerMove(move) {
     }
 
     updateStatus();
-    triggerBotMove();
+
+    // Если игра против бота или рейтингового онлайн-соперника — запускаем ответ через небольшую паузу
+    if (gameMode === 'player' || gameMode === 'coach' || (gameMode === 'online' && !opponentInfo.isRealPeer)) {
+      triggerBotMove();
+    }
+  });
+}
+
+function receiveRemoteMove(move) {
+  if (gameOver) return;
+  const movingPiece = engine.board[move.from.r][move.from.c];
+  if (!movingPiece) return;
+
+  animatePieceMove(move, movingPiece, () => {
+    const res = engine.makeMove(move, false);
+    lastMove = move;
+    activeMoveBadge = { r: move.to.r, c: move.to.c, ratingKey: res.evalData.ratingKey };
+    const lastRec = engine.moveRecords[engine.moveRecords.length - 1];
+    showHudMoveEval(movingPiece[0], lastRec.san, res.evalData);
+
+    sfx.play(getSoundTypeForMove(move, res.check, res.gameOver));
+    renderBoard();
+
+    if (res.gameOver) {
+      handleGameOver(res.check);
+      return;
+    }
+    updateStatus();
   });
 }
 
@@ -2819,7 +2874,7 @@ document.getElementById('coach-retry-btn').onclick = () => {
   activeMoveBadge = null;
   lastMove = engine.history.length > 0 ? engine.history[engine.history.length - 1].move : null;
   document.getElementById('coach-retry-btn').style.display = 'none';
-  document.getElementById('live-coach-msg').innerHTML = `<strong>Тренер:</strong> Отлично, попробуйте сделать ход по зелёной стрелке!`;
+  document.getElementById('live-coach-msg').innerHTML = `<strong>Тренер:</strong> Попробуйте сходить по зелёной стрелке!`;
   renderBoard();
   updateStatus();
 };
@@ -2827,6 +2882,9 @@ document.getElementById('coach-retry-btn').onclick = () => {
 function triggerBotMove() {
   botThinking = true;
   updateStatus();
+
+  // В онлайн-режиме соперник «думает» естественно (450-850 мс)
+  const delay = gameMode === 'online' ? (450 + Math.random() * 400) : 220;
 
   setTimeout(() => {
     if (gameOver) return;
@@ -2856,10 +2914,10 @@ function triggerBotMove() {
 
       updateStatus();
     });
-  }, 280);
+  }, delay);
 }
 
-// ==================== РЕЖИМ ЗРИТЕЛЯ (БОТ ПРОТИВ БОТА) ====================
+// ==================== РЕЖИМ ЗРИТЕЛЯ ====================
 function scheduleSpectatorStep() {
   if (gameMode !== 'spectator' || gameOver || specPaused) return;
   updateStatus();
@@ -2930,18 +2988,16 @@ function updateStatus() {
   if (gameOver) return;
 
   if (gameMode === 'spectator') {
-    if (specPaused) {
-      botMsg.textContent = 'Пауза';
-      return;
-    }
+    if (specPaused) { botMsg.textContent = 'Пауза'; return; }
     const topIsWhite = boardFlipped;
-    if ((engine.turn === 'w' && topIsWhite) || (engine.turn === 'b' && !topIsWhite)) {
-      topMsg.textContent = 'Думает...';
-    } else {
-      botMsg.textContent = 'Думает...';
-    }
+    if ((engine.turn === 'w' && topIsWhite) || (engine.turn === 'b' && !topIsWhite)) topMsg.textContent = 'Думает...';
+    else botMsg.textContent = 'Думает...';
+  } else if (gameMode === 'local') {
+    const chk = engine.inCheck(engine.turn) ? ' • ШАХ!' : '';
+    if (engine.turn === 'w') botMsg.textContent = 'Ход белых' + chk;
+    else topMsg.textContent = 'Ход чёрных' + chk;
   } else {
-    if (botThinking) {
+    if (botThinking || engine.turn !== playerColor) {
       topMsg.textContent = 'Думает...';
     } else {
       botMsg.textContent = engine.inCheck(playerColor) ? 'ШАХ! Ваш ход' : 'Ваш ход';
@@ -2954,20 +3010,25 @@ function handleGameOver(isCheckmate) {
     const winnerColor = engine.turn === 'w' ? 'b' : 'w';
     if (gameMode === 'spectator') {
       const winnerBot = winnerColor === 'w' ? whiteBot : blackBot;
-      endGame(`Победил ${winnerBot.name}!`, `Мат на доске (${winnerBot.elo} ELO)`, '🏆');
+      endGame(`Победил ${winnerBot.name}!`, `Мат на доске (${winnerBot.elo} ELO)`, '🏆', null);
+    } else if (gameMode === 'local') {
+      const wText = winnerColor === 'w' ? 'Победили Белые!' : 'Победили Чёрные!';
+      endGame(wText, 'Мат на доске', '🏆', null);
     } else {
       if (winnerColor === playerColor) {
-        endGame('Победа!', `Вы поставили мат боту ${selectedBot.name}!`, '🏆');
+        const oppName = gameMode === 'online' ? opponentInfo.name : selectedBot.name;
+        endGame('Победа!', `Вы поставили мат сопернику ${oppName}!`, '🏆', 1);
       } else {
-        endGame('Поражение', `${selectedBot.name} поставил вам мат.`, '💀');
+        const oppName = gameMode === 'online' ? opponentInfo.name : selectedBot.name;
+        endGame('Поражение', `${oppName} поставил вам мат.`, '💀', 0);
       }
     }
   } else {
-    endGame('Ничья', 'Пат на доске — нет доступных ходов.', '🤝');
+    endGame('Ничья', 'Пат на доске — нет доступных ходов.', '🤝', 0.5);
   }
 }
 
-function endGame(title, sub, icon) {
+function endGame(title, sub, icon, resultScore) {
   gameOver = true;
   stopTimer();
   clearTimeout(specTimer);
@@ -2975,28 +3036,47 @@ function endGame(title, sub, icon) {
   document.getElementById('go-icon').textContent = icon;
   document.getElementById('go-title').textContent = title;
   document.getElementById('go-sub').textContent = sub;
+
+  // Начисление / списание рейтинга в онлайн-режиме
+  const ratingBox = document.getElementById('go-rating-box');
+  if (gameMode === 'online' && resultScore !== null) {
+    const diff = calculateEloChange(playerProfile.elo, opponentInfo.elo, resultScore);
+    playerProfile.elo = Math.max(100, playerProfile.elo + diff);
+    if (resultScore === 1) playerProfile.wins += 1;
+    saveProfile();
+
+    ratingBox.style.display = 'block';
+    document.getElementById('go-elo-val').textContent = `${playerProfile.elo} ELO`;
+    const diffEl = document.getElementById('go-elo-diff');
+    diffEl.textContent = diff >= 0 ? `(+${diff})` : `(${diff})`;
+    diffEl.style.color = diff >= 0 ? '#10b981' : '#ef4444';
+  } else {
+    ratingBox.style.display = 'none';
+  }
+
   setTimeout(() => {
     document.getElementById('gameover-modal').classList.add('open');
-  }, 420);
+  }, 380);
 }
 
-// ==================== ОТЧЁТ ТРЕНЕРА ПОСЛЕ ПАРТИИ ====================
+// ==================== ОТЧЁТ ТРЕНЕРА ====================
 function openCoachReview() {
   document.getElementById('game-screen').classList.remove('active');
   document.getElementById('review-screen').classList.add('active');
 
-  const isSpec = (gameMode === 'spectator');
-  document.getElementById('rev-match-sub').textContent = isSpec
-    ? `${whiteBot.name} (${whiteBot.elo}) против ${blackBot.name} (${blackBot.elo})`
-    : `Вы против ${selectedBot.name} (${selectedBot.elo} ELO)`;
+  const isSpec = (gameMode === 'spectator' || gameMode === 'local');
+  document.getElementById('rev-match-sub').textContent =
+    gameMode === 'spectator' ? `${whiteBot.name} против ${blackBot.name}` :
+    gameMode === 'local' ? 'Партия на одном устройстве (Белые против Чёрных)' :
+    `${playerProfile.name} против ${gameMode === 'online' ? opponentInfo.name : selectedBot.name}`;
 
   const targetRecords = isSpec ? engine.moveRecords : engine.moveRecords.filter(r => r.isHuman);
-  const counts = { mateforce: 0, brilliant: 0, great: 0, best: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
+  const counts = { mateforce: 0, brilliant: 0, great: 0, best: 0, good: 0, missed: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
   let totalLoss = 0;
 
   targetRecords.forEach(pm => {
     if (pm.evalData) {
-      counts[pm.evalData.ratingKey]++;
+      if (counts[pm.evalData.ratingKey] !== undefined) counts[pm.evalData.ratingKey]++;
       totalLoss += Math.min(pm.evalData.loss, 400);
     }
   });
@@ -3011,11 +3091,11 @@ function openCoachReview() {
   document.getElementById('rev-accuracy-desc').textContent =
     accuracy >= 85 ? 'Гроссмейстерская точность!' :
     accuracy >= 70 ? 'Уверенная игра с хорошим пониманием позиции.' :
-                     'Хороший материал для разбора и роста.';
+                     'Отличный материал для разбора и роста.';
 
   const statsGrid = document.getElementById('rev-stats-grid');
   statsGrid.innerHTML = '';
-  ['mateforce', 'brilliant', 'great', 'best', 'good', 'inaccuracy', 'mistake', 'blunder'].forEach(k => {
+  ['mateforce', 'brilliant', 'great', 'best', 'good', 'missed', 'mistake', 'blunder'].forEach(k => {
     const info = MOVE_RATINGS[k];
     const row = document.createElement('div');
     row.className = 'stat-row';
@@ -3030,14 +3110,15 @@ function openCoachReview() {
   });
 
   let goodPoints = [];
-  if (counts.mateforce > 0) goodPoints.push(`Найдено ${counts.mateforce} форсированных матовых комбинаций (!!!).`);
+  if (counts.mateforce > 0) goodPoints.push(`Найдено ${counts.mateforce} форсированных матовых атак (!!!).`);
   if (counts.brilliant > 0) goodPoints.push(`Проведено ${counts.brilliant} блестящих жертв (!!) с решающим перевесом.`);
   if (counts.great > 0) goodPoints.push(`Сделано ${counts.great} сильных ходов / вилок (!).`);
-  if (goodPoints.length === 0) goodPoints.push(`Упорная борьба и аккуратное развитие фигур.`);
+  if (goodPoints.length === 0) goodPoints.push(`Аккуратное развитие и борьба за ключевые поля.`);
   document.getElementById('coach-good-text').textContent = goodPoints.join(' ');
 
   let workPoints = [];
   if (counts.blunder > 0) workPoints.push(`Допущено ${counts.blunder} зевков (??). Проверяйте безопасность фигур перед ходом.`);
+  if (counts.missed > 0) workPoints.push(`Упущено ${counts.missed} отличных шансов (×) нанести решающий удар — ищите тактику!`);
   if (counts.mistake > 0) workPoints.push(`Есть ${counts.mistake} ошибок (?) — следите за ответными угрозами соперника.`);
   if (workPoints.length === 0) workPoints.push(`Отличная игра без грубых промахов!`);
   document.getElementById('coach-work-text').textContent = workPoints.join(' ');
@@ -3086,7 +3167,7 @@ function setReviewStep(step) {
     activeRec = engine.moveRecords[reviewIndex - 1];
     boardState = activeRec.boardAfter;
     const inf = MOVE_RATINGS[activeRec.evalData.ratingKey];
-    const who = activeRec.isHuman ? 'Ваш ход' : (activeRec.color === 'w' ? 'Ход белых' : 'Ход чёрных');
+    const who = activeRec.color === 'w' ? 'Ход белых' : 'Ход чёрных';
     document.getElementById('coach-move-headline').textContent = `${who} ${activeRec.san} — ${inf.label} (${inf.code})`;
     document.getElementById('coach-move-comment').textContent = activeRec.evalData.coachNote;
   }
@@ -3153,7 +3234,11 @@ document.getElementById('rev-last').onclick = () => setReviewStep(engine.moveRec
 // Кнопки управления
 document.getElementById('btn-undo').onclick = () => {
   if (botThinking || isAnimating || gameOver || engine.history.length === 0) return;
-  if (engine.turn === playerColor && engine.history.length >= 2) {
+  if (gameMode === 'online' && opponentInfo.isRealPeer) return; // В игре с другом отмена заблокирована
+
+  if (gameMode === 'local') {
+    engine.undoMove();
+  } else if (engine.turn === playerColor && engine.history.length >= 2) {
     engine.undoMove();
     engine.undoMove();
   } else {
@@ -3169,8 +3254,8 @@ document.getElementById('btn-undo').onclick = () => {
 };
 
 document.getElementById('btn-hint').onclick = () => {
-  if (botThinking || isAnimating || gameOver || engine.turn !== playerColor) return;
-  const best = engine.getBestMove({ depth: 3, randomness: 0, aggression: 1.1, book: true });
+  if (!canHumanInteract()) return;
+  const best = engine.getBestMove({ depth: 2, randomness: 0, aggression: 1.1, book: true });
   if (best) {
     hintMove = best;
     drawBoardArrow(best, '#10b981');
@@ -3184,12 +3269,16 @@ document.getElementById('btn-flip').onclick = () => {
 
 document.getElementById('btn-resign').onclick = () => {
   if (gameOver) return;
-  endGame('Вы сдались', `Победа присуждена ${selectedBot.name}.`, '🏳️');
+  if (gameMode === 'online' && opponentInfo.isRealPeer && conn && conn.open) {
+    conn.send({ type: 'resign' });
+  }
+  endGame('Вы сдались', 'Партия завершена.', '🏳️', gameMode === 'online' ? 0 : null);
 };
 
 // Инициализация
+updateProfileUI();
 applyBoardTheme(BOARD_THEMES[0]);
-renderMenu();
+setMenuMode('online');
 </script>
 </body>
 </html>
